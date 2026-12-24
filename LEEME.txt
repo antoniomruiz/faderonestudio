@@ -1,0 +1,56 @@
+FADERONE 1.0.0 | Mando táctil para Logic Pro en Mac
+Controlador independiente inspirado en el FaderPort V2. No es un producto de PreSonus.
+
+Para configurar los gestos opcionales de retroceso, consulta README.md.
+
+MON · MONITORIZACIÓN DE ENTRADA
+Deja activada la monitorización software de Logic y desactiva la escucha directa de la interfaz para esa entrada. Usa auriculares a volumen bajo. Elige la pista de audio de voz y comprueba su nombre junto a MON. Suelta el fader antes de pulsar MON.
+Cada pulsación envía Shift + REC/RDY al canal del fader izquierdo. En Logic comprueba si cambia la I naranja. «MIDI enviado» confirma el envío MIDI desde el Mac. Solo la demo muestra ON/OFF simulado. MON se desactiva en la vista Buses. En Pistas elige un canal de audio, pues la vista también incluye instrumentos y MIDI.
+Para probar sin monitorización automática, detén el transporte y desactiva R en la pista de voz antes de alternar I. Después vuelve a activar R para grabar. MON no cambia la monitorización directa de la interfaz ni el ajuste global de Logic.
+
+SI MON NO RESPONDE
+1. Cierra el programa anterior con Ctrl+C. Abre Iniciar.command y escanea su QR en una pestaña nueva. Comprueba que arriba se lee 1.0.0. En modo Buses pulsar MON abre el selector. Elige Pistas y tu pista de voz.
+2. Pulsa MON. Terminal muestra una línea MON y el móvil indica el resultado. Si no aparece esa línea, abre de nuevo el QR en el navegador. Si aparece «MIDI enviado» pero la I no cambia, usa la alternativa siguiente.
+3. Detén el programa con Ctrl+C. Abre MON-MIDI.command en lugar de Iniciar.command. Usa este lanzador siempre que quieras el modo alternativo. Mantén los puertos Mackie existentes. El puerto adicional FaderOne MON envía CC 110 por el canal 16.
+4. En Logic Pro → Comandos de teclado → Editar, busca «monitorización de entrada». Selecciona la orden para alternarla en la pista seleccionada. Pulsa Aprender nueva asignación, toca MON una vez y desactiva el aprendizaje. Si aparece un conflicto, cancela en lugar de sobrescribir una asignación existente.
+5. En este modo MON controla la pista seleccionada en Logic, que puede diferir de la pista armada. Selecciona la voz en Logic. «CC enviado» indica el envío del mensaje. Comprueba la I naranja en Logic.
+
+ICONO EN EL MÓVIL
+Inicia el programa en el Mac, escanea el QR y espera a que se abra el mando. Guarda la página del QR, no el archivo de demostración.
+• iPhone o iPad con Safari — Compartir → Añadir a pantalla de inicio → activa Abrir como app web si aparece → Añadir.
+• Android con Chrome — menú ⋮ → Añadir a pantalla de inicio o Instalar y crear acceso directo → Crear acceso directo. Puede abrirse en Chrome.
+En cada sesión abre Iniciar.command en el Mac y toca FaderOne en el móvil. El icono no inicia Logic ni el programa del Mac. Ambos dispositivos necesitan la misma red local.
+El QR y la dirección de Terminal usan la misma IP numérica. Si guardaste un icono con el nombre del Mac, sustitúyelo por el del nuevo QR. Si el router cambia la IP del Mac, reinicia FaderOne y guarda de nuevo el icono. Para conservar la IP, usa una reserva DHCP en tu router.
+La clave del mando se conserva en ~/Library/Application Support/FaderOne/control.key. El modo demo usa otra clave. Si compartiste el QR, detén el programa y ejecuta Iniciar.command con el argumento --reset-link para invalidar el anterior. Guarda el nuevo icono.
+
+PRUEBA SIN INSTALAR
+Abre panel.html en un navegador de escritorio. En modo local puedes probar el fader, cambiar de canal y encender botones. No produce audio. Las acciones de proyecto, banco y jog requieren Logic.
+
+INSTALACIÓN
+1. Descomprime FaderOne-1.0.0.zip en el Mac. Usa Python 3.12 o 3.13 de https://www.python.org/downloads/macos/ con pip. La primera ejecución necesita internet para instalar aiohttp, python-rtmidi y qrcode dentro de .venv.
+2. En la carpeta FaderOne-1.0.0 abre Iniciar.command. Si prefieres usar Terminal, escribe bash seguido de un espacio, arrastra Iniciar.command a la ventana y pulsa Intro. Para probar con el móvil sin Logic añade un espacio y --demo antes de pulsar Intro.
+3. Deja abierta la Terminal. Permite el acceso a la red local si macOS lo solicita. Conecta móvil o tablet a la misma red privada del Mac y escanea el QR o escribe la URL completa en Safari o Chrome. Usa orientación vertical. La clave del enlace se conserva en tu cuenta de Mac. No compartas el enlace. El tráfico HTTP local no está cifrado. Quien tenga el enlace y acceso a la red podrá controlar la sesión. No abras el puerto 8765 a internet.
+4. Abre Logic Pro con un proyecto de prueba. Ve a Logic Pro > Superficies de control > Configuración. En Nuevo > Instalar, añade manualmente Mackie Control (Mackie Designs), no el extensor XT. El nombre del menú puede variar según la versión. En el inspector selecciona
+   Puerto de entrada de Logic = FaderOne hacia Logic
+   Puerto de salida de Logic = FaderOne desde Logic
+   Ponlo en un grupo propio si ya tienes otra superficie. No asignes estas conexiones también a un instrumento.
+5. Con el transporte parado y automatización en Read, mueve un fader en Logic y comprueba el retorno en el móvil. Después prueba en sentido inverso. Si no responde, verifica los puertos, que las superficies estén activas y que no estés en DEMO. Si el móvil no abre la página, revisa VPN, firewall, red de invitados y dirección IP del Mac. 127.0.0.1 solo funciona en el Mac.
+6. Cierra con Ctrl+C en Terminal. Vuelve a abrir el puente antes de Logic en la siguiente sesión.
+
+MEDIDORES
+Los LED dentro de las ranuras indican señal. El porcentaje sigue mostrando la posición del mando. La marca blanca retiene el pico durante un segundo. El rojo indica nivel alto y CLIP señala sobrecarga comunicada por el DAW. La escala en dB es orientativa y depende de Logic.
+En modo demo la señal es simulada en ambos faders. Stop la detiene y Play la reanuda. En modo MIDI el izquierdo lee los mensajes Channel Pressure de Mackie Control para el canal correspondiente. Sin esos mensajes se indica «Sin datos». El máster sigue regulando el volumen, pero Mackie Control estándar no proporciona medición estéreo independiente para él. Confirma los niveles en Logic antes de grabar.
+
+GRABACIÓN DE VOCES
+Pulsa PISTA ▾ encima del fader izquierdo. Elige Pistas (audio, instrumentos y MIDI) o Buses (buses y auxiliares). Las flechas muestran otros grupos de ocho. Al elegir una categoría se cambia la vista de Mackie Control en Logic incluso si después cierras la ventana. Comprueba los nombres recibidos antes de mover el fader. Las etiquetas C1 a C8 indican posiciones en el banco. Al elegir un canal, el fader pasa a selección manual. Para volver al seguimiento de grabación pulsa Seguir ARM. En demo hay 32 pistas y 16 buses simulados.
+En modo automático el deslizador izquierdo controla la única pista armada del grupo de ocho visible. Con varias o ninguna armada sigue la selección. Comprueba el nombre de la izquierda antes de moverlo. El visor central y los botones Arm, Solo y Mute siguen la selección. Mantén la voz dentro del grupo visible.
+El derecho controla el máster de Logic, no una mezcla de auriculares independiente. Puedes mover los dos a la vez. Un guion indica que falta recibir la posición MIDI. Prueba en Read antes de grabar. Si monitorizas directamente por la interfaz, el volumen de la voz directa se regula allí. La ganancia del micro se ajusta en el previo.
+Para actualizar, detén la versión anterior con Ctrl+C y abre Iniciar.command en la nueva carpeta. Conserva los mismos puertos y escanea el QR nuevo.
+
+MANEJO
+• Arrastra verticalmente el fader desde cualquier punto de la guía. Fine reduce la sensibilidad a un quinto. El porcentaje indica recorrido MIDI, no decibelios. El mando espera la primera posición del DAW antes de aceptar cambios en modo MIDI.
+• Canal avanza de una en una. Al llegar al extremo, desplaza la ventana de Logic una posición y selecciona el nuevo canal del extremo. Usa las flechas o desliza verticalmente sobre la rueda azul. Banco cambia de grupo de ocho. C1 a C8 identifica la posición en la ventana de Logic. Mira el nombre de la pista para saber cuál controlas. Las demos tienen 32 pistas numeradas. La selección externa depende de los indicadores enviados por Logic.
+• Pan DAW asigna los encoders al panorama en Logic. Pan dirige la rueda al encoder de la pista. Jog desplaza el cursor según la configuración del DAW.
+• Solo, Mute y Arm actúan sobre el canal. El círculo rojo inicia la grabación. El cuadrado detiene el transporte. Usa Read para volver a leer automatización. Write, Touch y Latch pueden sobrescribir automatización. Detén la reproducción antes de desconectar.
+• La pantalla muestra el texto corto enviado por Logic. Si no recibe nombres, indica Canal. MIDI · RETORNO ACTIVO significa que se han recibido datos en esta sesión, no garantiza que el DAW siga abierto.
+• Prototipo de mensajes Mackie Control comunes, sin identificación automática ni negociación completa del hardware. Los modos, indicadores, nombres y sincronización dependen de Logic. No se ha verificado con Logic Pro real.
