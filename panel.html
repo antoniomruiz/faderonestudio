@@ -84,6 +84,12 @@ dialog button:disabled{opacity:.42}
 #mon svg{width:5cqw;height:5cqw}
 header{height:16cqw}footer{height:12cqw}
 #rew{touch-action:none;-webkit-touch-callout:none}#rew.active{background:#ffbb69}
+#net{display:flex;gap:3cqw;padding-bottom:4cqw}
+#net button{flex:1;background:#273545;border:1px solid #546676;color:#def0ff;min-height:42px}
+#net button:disabled{opacity:.5}
+#status:before{content:'● ';font-size:3.4cqw}
+#wakeHelp p{line-height:1.5;font-weight:400}
+#wakeHelp button{width:100%}
 </style>
 <main><header><i></i><svg xmlns="http://www.w3.org/2000/svg" width="428" height="62" viewBox="0 0 428 62" class="wordmark" role="img" aria-label="FaderOne">
 <title>FaderOne</title>
@@ -100,7 +106,7 @@ header{height:16cqw}footer{height:12cqw}
 <path d="M315 50V0H327L351 32V0H362V50H351L326 17V50Z"/>
 <path d="M370 0H413V10H370ZM370 20H407V30H381V37Q381 40 385 40H413V50H383Q370 50 370 39Z"/>
 </g></g></svg>
-<small>v1.0.0<br><span id="edition">STUDIO</span></small><i></i></header>
+<small>v1.0.2<br><span id="edition">STUDIO</span></small><i></i></header>
 <section><aside id="track"><button id="choose" aria-haspopup="dialog"><strong>PISTA ▾</strong><em>—</em></button><output>—</output><div class="rail"><div class="meter" aria-hidden="true"></div><div class="cap"></div></div><span class="reading">—</span></aside>
 <div><div class="grid">
 <button data-k="8" class="gold">Solo</button><button data-k="16" class="red">Mute</button><button data-k="0" class="red">Arm</button><button id="fine">Fine</button>
@@ -113,7 +119,8 @@ header{height:16cqw}footer{height:12cqw}
 <button data-k="80" class="gold">Save</button><button data-k="89" class="green">Click</button><button data-k="81">Undo</button><button data-k="42">Pan<br>DAW</button></div></nav>
 <div class="transport"><button data-k="86">↻</button><button id="rew" aria-label="Retroceso" data-k="91">◀◀</button><button data-k="92">▶▶</button>
 <button data-k="93" class="gold">■</button><button data-k="94" class="green" id="play">▶</button><button data-k="95" class="red">●</button></div>
-</div><aside id="master"><strong>MASTER</strong><em>Mezcla</em><output>—</output><div class="rail"><div class="meter" aria-hidden="true"></div><div class="cap"></div></div><span class="reading">—</span></aside></section><footer><i></i><span id="status">DEMO LOCAL</span><i></i></footer></main>
+</div><aside id="master"><strong>MASTER</strong><em>Mezcla</em><output>—</output><div class="rail"><div class="meter" aria-hidden="true"></div><div class="cap"></div></div><span class="reading">—</span></aside></section><footer><i></i><span id="status">DEMO LOCAL</span><i></i></footer><div id="net"><button id="retry">Reconectar</button><button id="wake">Mantener pantalla</button></div></main>
+<dialog id="wakeHelp"><b>Pantalla encendida</b><p>Este navegador no permite mantener la pantalla encendida desde esta dirección. Durante la sesión puedes ampliar el tiempo de bloqueo automático en los ajustes de pantalla del móvil. Restáuralo al terminar.</p><button id="dismissWake">Cerrar</button></dialog>
 <dialog id="picker" aria-labelledby="heading">
 <div id="head"><b id="heading">Seleccionar canal</b><button id="close" aria-label="Cerrar">×</button></div>
 <div id="tabs"><button id="audio">Pistas</button><button id="bus">Buses</button></div>
@@ -169,8 +176,8 @@ mon.onclick=()=>{
  if(drags.track)return flashMon('Suelta el fader')
  if(s.view===1){$('#choose').click();return}
  if(standalone){send('monitor',target('track'));return}
- if(ws?.readyState!==1)return flashMon('Sin conexión')
- if(s.version!=='1.0.0')return flashMon('Abre versión 1.0.0')
+ if(!ready||ws?.readyState!==1)return flashMon('Sin conexión')
+ if(s.version!=='1.0.2')return flashMon('Abre versión 1.0.2')
  pending=true;flashMon('Enviando…',3500)
  clearTimeout(monTimer)
  monTimer=setTimeout(()=>{pending=false;flashMon('Mac sin respuesta',2500)},3000)
@@ -196,22 +203,106 @@ function draw(){
  all('[data-mode]').forEach(b=>b.classList.toggle('on',+b.dataset.mode===mode))
  $('#fine').classList.toggle('on',fine)
  if(picker.open)renderPicker()
- $('#status').textContent=standalone?'DEMO LOCAL':ws?.readyState!==1?'SIN CONEXIÓN':s.demo?'DEMO WI-FI':s.rx?'MIDI · RETORNO ACTIVO':'ESPERANDO A LOGIC'
+ paintStatus()
+}
+let ready=false, retry=null, lastReply=0, lastMidi=null, attempts=0, opening=false
+let wantsWake=false, lock=null, acquiring=false
+function paintStatus(){
+ const recent=lastMidi!==null&&Date.now()-lastMidi<30000
+ const el=$('#status')
+ const label=standalone?'DEMO LOCAL':!ready?(opening?'CONECTANDO…':'SIN CONEXIÓN'):s.demo?'DEMO WI-FI':recent?'MIDI · RETORNO ACTIVO':lastMidi===null?'ESPERANDO A LOGIC':'MIDI EN PAUSA'
+ el.textContent=label
+ el.style.color=standalone||s.demo&&ready?'#9bd7ff':!ready&&!opening?'#ff8b89':ready&&recent?'#86efae':'#ffce87'
+ $('#retry').disabled=standalone
+}
+function clearSession(){
+ clearTimeout(retry)
+ finishRewind(true);ids.forEach(end)
+ const old=ws
+ ws=null;ready=false;opening=false;lastMidi=null
+ if(old){old.onmessage=old.onclose=old.onerror=null;old.close()}
+ clearTimeout(monTimer);monNote='';pending=false;drags={};resetMeters()
+ if(picker.open)picker.close()
+ s.levels.fill(null);s.names.fill('');s.leds=[];s.rx=false
+ draw()
+}
+function disconnected(){
+ clearSession()
+ if(!document.hidden)retry=setTimeout(connect,Math.min(6000,800*2**Math.min(attempts++,3)))
 }
 function connect(){
- ws=new WebSocket('ws://'+location.host+location.pathname+'ws')
- ws.onmessage=e=>{
+ if(standalone||document.hidden)return
+ clearSession()
+ opening=true;lastReply=Date.now();paintStatus()
+ let current
+ try{current=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname+'ws')}
+ catch{disconnected();return}
+ ws=current
+ current.onmessage=e=>{
+  if(current!==ws)return
   const msg=JSON.parse(e.data)
+  lastReply=Date.now()
+  if('pong' in msg){
+   lastMidi=msg.age===null?null:Date.now()-msg.age
+   paintStatus();return
+  }
   if('monitorAck' in msg){pending=false;flashMon(msg.detail||'Reintentar');return}
-  if(msg.meters){acceptMeters(msg.meters);return}
+  if(msg.meters){acceptMeters(msg.meters);lastMidi=Date.now();return}
   if(s.view!==msg.view)resetMeters()
+  const first=!ready
+  ready=true;opening=false;attempts=0
   s=msg;$('#edition').textContent=s.gestures?'GESTOS':'STUDIO';draw()
+  if(first)send('pulse',0)
  }
- ws.onclose=()=>{finishRewind(true);pending=false;flashMon("Sin conexión");resetMeters();drags={};draw();setTimeout(connect,1600)}
+ current.onclose=current.onerror=()=>{if(current===ws)disconnected()}
 }
+function health(){
+ if(standalone||document.hidden)return
+ if(ws&&Date.now()-lastReply>7000){disconnected();return}
+ if(ready)send('pulse',0)
+ paintStatus()
+}
+setInterval(health,2000)
+$('#retry').onclick=()=>{attempts=0;connect()}
+async function stayAwake(){
+ if(!wantsWake||lock||acquiring||document.hidden)return
+ acquiring=true
+ try{
+  const fresh=await navigator.wakeLock.request('screen')
+  if(!wantsWake||document.hidden){await fresh.release();return}
+  lock=fresh
+  $('#wake').textContent='Pantalla activa'
+  fresh.addEventListener('release',()=>{
+   if(lock===fresh){lock=null;$('#wake').textContent='Pantalla libre'}
+  })
+ }catch{wantsWake=false;$('#wake').textContent='No disponible'}
+ finally{acquiring=false}
+}
+$('#wake').onclick=async()=>{
+ if(!window.isSecureContext||!navigator.wakeLock){$('#wakeHelp').showModal();return}
+ if(lock||acquiring){
+  wantsWake=false
+  if(lock)await lock.release()
+  $('#wake').textContent='Mantener pantalla'
+ }else{wantsWake=true;await stayAwake()}
+}
+$('#dismissWake').onclick=()=>$('#wakeHelp').close()
+function resumePanel(){
+ if(document.hidden)return
+ if(!standalone&&!opening)connect()
+ stayAwake()
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(!standalone)clearSession();else ids.forEach(end)}
+ else resumePanel()
+})
+window.addEventListener('pageshow',e=>{if(e.persisted)resumePanel()})
+window.addEventListener('pagehide',()=>{if(!standalone)clearSession()})
+window.addEventListener('online',resumePanel)
+window.addEventListener('offline',()=>{if(!standalone)disconnected()})
 function send(k,v){
  if(['step','page','view','auto'].includes(k))resetMeters()
- if(!standalone){if(ws?.readyState===1)ws.send(JSON.stringify([k,v]));return}
+ if(!standalone){if(ready&&ws?.readyState===1)ws.send(JSON.stringify([k,v]));return}
  if(k==='monitor'){
   const n=(s.offset||0)+v,a=s.monitored||[]
   s.monitored=a.includes(n)?a.filter(i=>i!==n):[...a,n]
@@ -258,8 +349,6 @@ rew.onpointerdown=e=>{
 }
 rew.onpointerup=e=>{if(pointer===e.pointerId)finishRewind(false)}
 rew.onpointercancel=rew.onlostpointercapture=e=>{if(pointer===e.pointerId)finishRewind(true)}
-window.addEventListener('pagehide',()=>finishRewind(true))
-document.addEventListener('visibilitychange',()=>{if(document.hidden)finishRewind(true)})
 document.addEventListener('pointerdown',e=>{if(e.target!==rew&&tapTimer)finishRewind(true)},true)
 $('#fine').onclick=()=>{fine=!fine;draw()}
 function step(d){
@@ -294,8 +383,6 @@ for(const id of ids){
  }
  rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=e=>{if(drags[id]?.pointer===e.pointerId)end(id)}
 }
-window.onpagehide=()=>ids.forEach(end)
-document.onvisibilitychange=()=>{if(document.hidden)ids.forEach(end)}
 setInterval(()=>{for(const id of ids)if(drags[id])send(id+':keep',1)},500)
 const picker=$('#picker')
 let tab=-1,waitUntil=0

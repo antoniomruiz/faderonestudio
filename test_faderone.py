@@ -46,7 +46,7 @@ class Controller(unittest.IsolatedAsyncioTestCase):
         app.router.add_get('/ws',f.connect)
         async with TestClient(TestServer(app)) as client:
             async with client.ws_connect('/ws',origin=str(client.make_url('/'))) as ws:
-                self.assertEqual((await ws.receive_json())['version'],'1.0.0')
+                self.assertEqual((await ws.receive_json())['version'],'1.0.2')
                 await ws.send_json(['rewind',3])
             await asyncio.sleep(.05)
         self.assertEqual(f.midiout.send_message.call_args_list,
@@ -58,3 +58,20 @@ class Controller(unittest.IsolatedAsyncioTestCase):
         f.gestureport.send_message.assert_not_called()
         f.action(1,'key',91)
         f.midiout.send_message.assert_any_call([144,91,127])
+
+    async def test_pulse(self):
+        f.last_midi=None
+        app=web.Application()
+        app.router.add_get('/ws',f.connect)
+        async with TestClient(TestServer(app)) as client:
+            async with client.ws_connect('/ws',origin=str(client.make_url('/'))) as ws:
+                await ws.receive_json()
+                await ws.send_json(['pulse',0])
+                self.assertIsNone((await ws.receive_json())['age'])
+                f.receive([224,0,64])
+                await ws.send_json(['pulse',0])
+                self.assertLess((await ws.receive_json())['age'],1000)
+                f.last_midi-=31
+                await ws.send_json(['pulse',0])
+                self.assertGreater((await ws.receive_json())['age'],30000)
+                f.midiout.send_message.assert_not_called()

@@ -95,8 +95,12 @@ def light(n,on):
         leds.remove(n)
 
 meter_events={}
+last_midi=None
+def midi_age():
+    return None if last_midi is None else int((time.monotonic()-last_midi)*1000)
+
 def receive(m):
-    global dirty
+    global dirty,last_midi
     if len(m)==2 and m[0]==0xD0 and 0<=m[1]<128:
         slot,code=divmod(m[1],16)
         evt=meter_events.setdefault(slot,[None,None])
@@ -104,6 +108,7 @@ def receive(m):
             evt[0]=max(evt[0] or 0,code)
         else:
             evt[1]=code==14
+        last_midi=time.monotonic()
         if not state['rx']:
             state['rx']=True
             dirty=True
@@ -124,6 +129,7 @@ def receive(m):
             if i<112: lcd[i]=chr(v) if 32<=v<127 else ' '
         state['names']=[''.join(lcd[i:i+7]).strip() for i in range(0,56,7)]
     else: return
+    last_midi=time.monotonic()
     state['rx']=True
     dirty=True
 
@@ -136,7 +142,7 @@ def release(which):
 
 state['monitored']=[]
 state['learnMon']='--mon-midi' in sys.argv and not demo
-state['version']='1.0.0'
+state['version']='1.0.2'
 monitor_lock=asyncio.Lock()
 
 async def monitor(v):
@@ -290,13 +296,22 @@ async def background(app):
     with suppress(asyncio.CancelledError): await task
     for which in list(held): release(which)
 
+async def trailing(req):
+    raise web.HTTPFound(req.path+'/')
+
+async def status(req):
+    print('Prueba de red recibida.',flush=True)
+    return web.Response(text='FaderOne 1.0.2 · Conexión correcta. Abre el QR de Terminal para controlar Logic.',headers={'Cache-Control':'no-store'})
+
 async def home(req):
+    print('Panel solicitado.',flush=True)
     return web.FileResponse(root/'panel.html',headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
 async def connect(req):
     if urlparse(req.headers.get('Origin','')).netloc!=req.host: raise web.HTTPForbidden()
     ws=web.WebSocketResponse(heartbeat=10,max_msg_size=256)
     await ws.prepare(req)
+    print('Panel conectado.',flush=True)
     clients.add(ws)
     try:
         await ws.send_json(state)
@@ -304,6 +319,9 @@ async def connect(req):
             if msg.type==web.WSMsgType.TEXT:
                 try: cmd,v=json.loads(msg.data)
                 except (ValueError,TypeError): continue
+                if cmd=='pulse':
+                    await ws.send_json({'pong':True,'age':midi_age()})
+                    continue
                 async with monitor_lock:
                     if cmd=='rewind':
                         rewind(ws,v)
@@ -345,7 +363,9 @@ if __name__=='__main__':
     app.router.add_get('/'+key+'/icon.png',icon)
     app.router.add_get('/'+key+'/app.webmanifest',manifest)
     app.cleanup_ctx.append(background)
+    app.router.add_get('/',status)
     app.router.add_get('/'+key+'/',home)
+    app.router.add_get('/'+key,trailing)
     app.router.add_get('/'+key+'/ws',connect)
     ip='127.0.0.1'
     try:
@@ -353,24 +373,42 @@ if __name__=='__main__':
             sock.connect(('192.0.2.1',80))
             ip=sock.getsockname()[0]
     except OSError: pass
-    if ip=="127.0.0.1" and sys.platform=="darwin":
-        import subprocess
-        for iface in ("en0","en1","en2"):
-            addr=subprocess.run(["/usr/sbin/ipconfig","getifaddr",iface],capture_output=True,text=True).stdout.strip()
-            if addr:
-                ip=addr
-                break
+    if sys.platform=="darwin":
+        choices=[]
+        with suppress(OSError,subprocess.SubprocessError):
+            for iface in subprocess.check_output(['/sbin/ifconfig','-l'],text=True,timeout=4).split():
+                if not re.fullmatch(r'en[0-9]+',iface): continue
+                addr=subprocess.run(['/usr/sbin/ipconfig','getifaddr',iface],text=True,capture_output=True,timeout=3).stdout.strip()
+                if re.fullmatch(r'(?:10|192[.]168|172[.](?:1[6-9]|2[0-9]|3[01]))[.][0-9.]+',addr) and addr not in choices:
+                    choices.append(addr)
+        if choices:
+            if ip in choices: choices.insert(0,choices.pop(choices.index(ip)))
+            ip=choices[0]
+            if len(choices)>1 and sys.stdin.isatty():
+                print('Elige la IP del Mac que corresponde a la red del móvil.')
+                for n,value in enumerate(choices,1): print(n,value)
+                pick=input('Número de red o Intro para la primera: ').strip()
+                if pick.isdigit() and 1<=int(pick)<=len(choices): ip=choices[int(pick)-1]
     if ip.startswith('127.') or ip=='0.0.0.0':
         raise SystemExit('No se detectó una IP de red. Conecta el Mac a la red del móvil por wifi o Ethernet y vuelve a abrir Iniciar.command.')
     url=f'http://{ip}:8765/{key}/'
-    print('FADERONE 1.0.0 ·', 'DEMO' if demo else 'MIDI',flush=True)
-    print(url,flush=True)
+    def ready(*args):
+        print('FADERONE 1.0.2 · SERVIDOR ACTIVO ·', 'DEMO' if demo else 'MIDI',flush=True)
+        print(f'Prueba de red sin clave: http://{ip}:8765/')
+        print('Panel privado para el móvil:')
+        print(url,flush=True)
+        try:
+            import qrcode
+            qr=qrcode.QRCode(border=4)
+            qr.add_data(url)
+            qr.print_ascii(invert=True)
+        except (ImportError,UnicodeError):
+            print('Copia la dirección completa del panel.')
+        print('Deja esta ventana abierta. No compartas el QR. Ctrl+C para cerrar.',flush=True)
     try:
-        import qrcode
-        qr=qrcode.QRCode(border=3)
-        qr.add_data(url)
-        qr.print_ascii(invert=True)
-    except ImportError: pass
-    print('Guarda el enlace en la pantalla de inicio. No compartas el QR.')
-    print('Abre la dirección en tu móvil. Ctrl+C para cerrar.',flush=True)
-    web.run_app(app,host=ip,port=8765,access_log=None,print=None)
+        web.run_app(app,host=ip,port=8765,access_log=None,print=ready)
+    except OSError as err:
+        import errno
+        if err.errno==errno.EADDRINUSE:
+            raise SystemExit('Puerto 8765 ocupado. Cierra la otra sesión de FaderOne con Ctrl+C y vuelve a iniciar.')
+        raise

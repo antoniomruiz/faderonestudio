@@ -1,4 +1,4 @@
-FADERONE 1.0.0 | Mando táctil para Logic Pro en Mac
+FADERONE 1.0.2 | Mando táctil para Logic Pro en Mac
 Controlador independiente inspirado en el FaderPort V2. No es un producto de PreSonus.
 
 Para configurar los gestos opcionales de retroceso, consulta README.md.
@@ -9,7 +9,7 @@ Cada pulsación envía Shift + REC/RDY al canal del fader izquierdo. En Logic co
 Para probar sin monitorización automática, detén el transporte y desactiva R en la pista de voz antes de alternar I. Después vuelve a activar R para grabar. MON no cambia la monitorización directa de la interfaz ni el ajuste global de Logic.
 
 SI MON NO RESPONDE
-1. Cierra el programa anterior con Ctrl+C. Abre Iniciar.command y escanea su QR en una pestaña nueva. Comprueba que arriba se lee 1.0.0. En modo Buses pulsar MON abre el selector. Elige Pistas y tu pista de voz.
+1. Cierra el programa anterior con Ctrl+C. Abre Iniciar.command y escanea su QR en una pestaña nueva. Comprueba que arriba se lee 1.0.2. En modo Buses pulsar MON abre el selector. Elige Pistas y tu pista de voz.
 2. Pulsa MON. Terminal muestra una línea MON y el móvil indica el resultado. Si no aparece esa línea, abre de nuevo el QR en el navegador. Si aparece «MIDI enviado» pero la I no cambia, usa la alternativa siguiente.
 3. Detén el programa con Ctrl+C. Abre MON-MIDI.command en lugar de Iniciar.command. Usa este lanzador siempre que quieras el modo alternativo. Mantén los puertos Mackie existentes. El puerto adicional FaderOne MON envía CC 110 por el canal 16.
 4. En Logic Pro → Comandos de teclado → Editar, busca «monitorización de entrada». Selecciona la orden para alternarla en la pista seleccionada. Pulsa Aprender nueva asignación, toca MON una vez y desactiva el aprendizaje. Si aparece un conflicto, cancela en lugar de sobrescribir una asignación existente.
@@ -27,8 +27,8 @@ PRUEBA SIN INSTALAR
 Abre panel.html en un navegador de escritorio. En modo local puedes probar el fader, cambiar de canal y encender botones. No produce audio. Las acciones de proyecto, banco y jog requieren Logic.
 
 INSTALACIÓN
-1. Descomprime FaderOne-1.0.0.zip en el Mac. Usa Python 3.12 o 3.13 de https://www.python.org/downloads/macos/ con pip. La primera ejecución necesita internet para instalar aiohttp, python-rtmidi y qrcode dentro de .venv.
-2. En la carpeta FaderOne-1.0.0 abre Iniciar.command. Si prefieres usar Terminal, escribe bash seguido de un espacio, arrastra Iniciar.command a la ventana y pulsa Intro. Para probar con el móvil sin Logic añade un espacio y --demo antes de pulsar Intro.
+1. Descomprime FaderOne-1.0.2.zip en el Mac. Usa Python 3.12 o 3.13 de https://www.python.org/downloads/macos/ con pip. La primera ejecución necesita internet para instalar aiohttp, python-rtmidi y qrcode dentro de .venv.
+2. En la carpeta FaderOne-1.0.2 abre Iniciar.command. Si prefieres usar Terminal, escribe bash seguido de un espacio, arrastra Iniciar.command a la ventana y pulsa Intro. Para probar con el móvil sin Logic añade un espacio y --demo antes de pulsar Intro.
 3. Deja abierta la Terminal. Permite el acceso a la red local si macOS lo solicita. Conecta móvil o tablet a la misma red privada del Mac y escanea el QR o escribe la URL completa en Safari o Chrome. Usa orientación vertical. La clave del enlace se conserva en tu cuenta de Mac. No compartas el enlace. El tráfico HTTP local no está cifrado. Quien tenga el enlace y acceso a la red podrá controlar la sesión. No abras el puerto 8765 a internet.
 4. Abre Logic Pro con un proyecto de prueba. Ve a Logic Pro > Superficies de control > Configuración. En Nuevo > Instalar, añade manualmente Mackie Control (Mackie Designs), no el extensor XT. El nombre del menú puede variar según la versión. En el inspector selecciona
    Puerto de entrada de Logic = FaderOne hacia Logic
@@ -52,5 +52,11 @@ MANEJO
 • Canal avanza de una en una. Al llegar al extremo, desplaza la ventana de Logic una posición y selecciona el nuevo canal del extremo. Usa las flechas o desliza verticalmente sobre la rueda azul. Banco cambia de grupo de ocho. C1 a C8 identifica la posición en la ventana de Logic. Mira el nombre de la pista para saber cuál controlas. Las demos tienen 32 pistas numeradas. La selección externa depende de los indicadores enviados por Logic.
 • Pan DAW asigna los encoders al panorama en Logic. Pan dirige la rueda al encoder de la pista. Jog desplaza el cursor según la configuración del DAW.
 • Solo, Mute y Arm actúan sobre el canal. El círculo rojo inicia la grabación. El cuadrado detiene el transporte. Usa Read para volver a leer automatización. Write, Touch y Latch pueden sobrescribir automatización. Detén la reproducción antes de desconectar.
-• La pantalla muestra el texto corto enviado por Logic. Si no recibe nombres, indica Canal. MIDI · RETORNO ACTIVO significa que se han recibido datos en esta sesión, no garantiza que el DAW siga abierto.
+• La pantalla muestra el texto corto enviado por Logic. Si no recibe nombres, indica Canal. MIDI · RETORNO ACTIVO significa que se han recibido datos en los últimos 30 segundos, no garantiza que el DAW siga abierto.
 • Prototipo de mensajes Mackie Control comunes, sin identificación automática ni negociación completa del hardware. Los modos, indicadores, nombres y sincronización dependen de Logic. No se ha verificado con Logic Pro real.
+
+CONEXIÓN EN 1.0.2
+El panel comprueba la respuesta del Mac cada dos segundos. Si pasa más de siete segundos sin datos, intenta reconectar. Al volver del bloqueo, abre de nuevo el enlace de control y actualiza la posición de los faders. Las órdenes dadas sin conexión se descartan.
+Verde indica datos MIDI recientes. Ámbar indica espera o pausa de 30 segundos sin MIDI. Puede ser normal con Logic detenido. Mueve un fader en Logic y comprueba que la pantalla responde. Rojo indica que el móvil perdió la conexión con el Mac.
+Pulsa Reconectar si el panel se queda bloqueado. Si cambió la IP o la clave, usa el QR nuevo. El puente debe estar abierto.
+Mantener pantalla necesita un navegador que permita Screen Wake Lock. Con HTTP por IP local ajusta el bloqueo automático del móvil durante la sesión y restáuralo al terminar.

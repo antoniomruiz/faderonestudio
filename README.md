@@ -1,6 +1,6 @@
 <img src="icon.png" alt="" width="76">
 
-# FaderOne v1.0.0
+# FaderOne v1.0.2
 
 Controla Logic Pro desde el móvil mientras grabas en la cabina. El Mac ejecuta el puente MIDI y el móvil muestra los dos faders, los controles de transporte y el selector de pistas y buses. La conexión funciona en la red local.
 
@@ -9,7 +9,7 @@ Controla Logic Pro desde el móvil mientras grabas en la cabina. El Mac ejecuta 
 1. Descomprime la versión completa. Si ya usabas FaderOne, detén la versión anterior con Ctrl+C. Conserva tus ajustes de Mackie Control.
 2. En macOS con Python 3.12 o 3.13 abre **Iniciar.command**. La primera ejecución instala las dependencias en la carpeta local .venv.
 3. En Logic Pro → Superficies de control → Configuración, añade Mackie Control si aún no lo tienes. Selecciona **FaderOne hacia Logic** como entrada y **FaderOne desde Logic** como salida.
-4. Escanea el QR desde el móvil conectado a la misma red privada. La pantalla debe indicar **v1.0.0 STUDIO**. Si conservas el acceso directo anterior y la IP sigue igual, basta con volver a abrirlo.
+4. Escanea el QR desde el móvil conectado a la misma red privada. La pantalla debe indicar **v1.0.2 STUDIO**. Si conservas el acceso directo anterior y la IP sigue igual, basta con volver a abrirlo.
 5. Prueba en un proyecto vacío con una pista de audio mono, automatización Read y auriculares a volumen bajo. MON controla la I de la pista. Para escuchar a través de Logic, activa la monitorización software y desactiva la escucha directa de esa entrada en tu interfaz.
 
 Para explorar la interfaz sin MIDI, abre panel.html en un navegador de escritorio. Las señales de la demo son simuladas. El medidor de pista en directo requiere mensajes de nivel de Logic. El máster controla la mezcla general y carece de medición estéreo independiente en este protocolo.
@@ -36,3 +36,9 @@ Consulta [LEEME.txt](LEEME.txt) para el arranque alternativo de MON, los ajustes
 ## Pruebas
 
 Con aiohttp instalado, ejecuta `python3 -m unittest -v`. Las pruebas usan MIDI simulado. Verifica los gestos en tu Mac antes de usarlos durante una sesión.
+
+## Conexión en 1.0.2
+
+El panel reabre la conexión al volver al primer plano y ofrece un botón Reconectar. Verde indica retorno MIDI reciente. Ámbar significa espera o ausencia de tráfico durante 30 segundos. Rojo indica pérdida de conexión con el puente. La falta de actividad MIDI por sí sola no prueba que Logic esté desconectado.
+
+Mantener pantalla depende de Screen Wake Lock. La dirección HTTP local habitual requiere ajustar manualmente el tiempo de bloqueo del teléfono.
